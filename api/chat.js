@@ -1,4 +1,5 @@
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.6-flash";
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 12000;
 const MAX_TOTAL_LENGTH = 30000;
@@ -66,8 +67,8 @@ async function handler(req, res) {
   }));
 
   try {
-    const upstream = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
+    const requestModel = async model => fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -75,6 +76,12 @@ async function handler(req, res) {
         signal: AbortSignal.timeout(60000)
       }
     );
+    let upstream = await requestModel(MODEL);
+    // A 503 means the selected model is temporarily overloaded. Retry via a
+    // different supported Flash model instead of showing the user a dead end.
+    if (upstream.status === 503 && FALLBACK_MODEL && FALLBACK_MODEL !== MODEL) {
+      upstream = await requestModel(FALLBACK_MODEL);
+    }
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       const message = payload?.error?.message || "The Gemini API request failed.";
