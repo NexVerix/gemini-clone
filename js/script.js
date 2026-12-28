@@ -194,6 +194,8 @@ async function requestResponse() {
 function sendMessage(value) {
   const text = value.trim();
   if (!text || isGenerating) return;
+  // Replace an unanswered prompt after a failed or stopped request.
+  if (messages.at(-1)?.role === "user") messages.pop();
   messages.push({ role: "user", text });
   messages = messages.slice(-MAX_HISTORY);
   saveMessages();
