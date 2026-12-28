@@ -1,0 +1,13 @@
+{
+  "name": "gemini-clone",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A secure Gemini-powered chat app",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check js/script.js && node --check api/chat.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,86 +1,74 @@
-
-
 # Gemini Clone 🤖
-A Gemini-inspired AI chat web application built using **HTML, CSS, and JavaScript**.  
-This project demonstrates how to interact with the Gemini API on the frontend with a clean UI and smooth chat experience.
 
----
+A responsive Gemini-style AI chat application built with HTML, CSS, and vanilla JavaScript. It connects to Google's Gemini API through a serverless backend so the API key stays on the server.
 
-## 🚀 Features
-- Gemini-style chat interface
-- Real-time AI responses
-- Typing animation effect
-- Light / Dark mode toggle
-- Chat history saved using LocalStorage
-- Copy-to-clipboard for responses
-- Responsive design
+## Features
 
----
+- Gemini-style responsive chat UI with light/dark themes
+- Multi-turn conversation context
+- Safe Markdown-formatted AI responses
+- Stop generation and regenerate the last response
+- Copy responses and locally saved chat history
+- Server-side API key handling (the browser never receives your Gemini key)
+- Request validation, useful API errors, and automated tests
 
-## 🛠 Technologies Used
-- HTML5
-- CSS3
-- JavaScript (ES6)
-- Gemini API
+## Architecture
 
----
+The frontend calls `/api/chat`. The serverless function in `api/chat.js` calls the Gemini Developer API. The Gemini API key is read only from the server environment.
 
-## 🔐 API Key Setup (Required)
-This repository **does NOT include any API key** for security reasons.
+**Never put a Gemini API key in `js/script.js`, HTML, or any browser-delivered file.** If a key was ever committed to a public repository, revoke it in Google AI Studio and create a new one.
 
-### How to add your API key:
-1. Get a Gemini API key from **Google AI Studio**
-2. Open: js/script.js
-3. Find this line:
-```js
-const API_KEY = "Enter your Api key here"; 
-```
-Replace it with your own API key.  
+## Run locally
 
----
+Requirements: Node.js 20 or newer and a Gemini API key.
 
-**⚠️ Important:**
-Do NOT upload your real API key to GitHub
-Do NOT enable billing on shared keys
-Use this project for learning purposes only 
+1. Clone this repository.
+2. Install the Vercel CLI: `npm install -g vercel`.
+3. Create a local environment file:
+   ```bash
+   cp .env.example .env.local
+   ```
+4. Add your key to `.env.local`:
+   ```env
+   GEMINI_API_KEY=your_key_here
+   GEMINI_MODEL=gemini-3.8-flash
+   ```
+5. Start the local server:
+   ```bash
+   vercel dev
+   ```
+6. Open the local URL printed by Vercel.
 
-----
+You can open `index.html` for a static UI preview, but AI requests need the serverless API. **GitHub Pages is static-only and cannot host this secure backend.**
 
-**▶️ How to Run Locally** 
+## Deploy to Vercel
 
-Clone the repository:
+1. Import this GitHub repository into Vercel.
+2. Add `GEMINI_API_KEY` as an encrypted Environment Variable in Project Settings for the environments you use.
+3. Optionally set `GEMINI_MODEL` (defaults to `gemini-3.8-flash`).
+4. Deploy. Vercel automatically serves `api/chat.js` at `/api/chat`.
+
+Do not commit `.env.local` or expose the key through a `NEXT_PUBLIC_` or other client-side variable.
+
+## Tests
+
+Run:
 
 ```bash
-git clone https://github.com/nexverix/gemini-clone.git
-````
-
-
-**Open the project folder:***
-```bash
-cd gemini-clone
+npm run check
+npm test
 ```
 
+Tests use Node's built-in test runner and require no test framework dependencies.
 
-Open ``` index.html ``` in your browser
-No server setup required
+## Chat history and privacy
 
-<br>
+Chat history is saved in this browser's localStorage and is not synced across devices. Deleting the chat removes the locally saved conversation. Avoid entering sensitive personal information.
 
+## Model
 
-**🌍 Live Demo** 
-
-(Optional) Hosted using GitHub Pages
+The default model is `gemini-3.8-flash`, configurable through `GEMINI_MODEL`. Check Google's model lifecycle documentation before changing it: https://ai.google.dev/gemini-api/docs/models
 
 ---
 
-**⚠️ Disclaimer**
-
-This project is intended for educational and demonstration purposes only.
-Users are responsible for their own API usage, limits, and billing.
-
-
-
---- 
-
-## 🚀 Built at NexVerix 
-
+Built at NexVerix.
