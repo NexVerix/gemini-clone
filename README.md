@@ -1,74 +1,91 @@
-# Gemini Clone 🤖
+# Gemini Clone
 
-A responsive Gemini-style AI chat application built with HTML, CSS, and vanilla JavaScript. It connects to Google's Gemini API through a serverless backend so the API key stays on the server.
+This is a small Gemini-powered chat app built with plain HTML, CSS and JavaScript. I made it as a simple place to chat with Gemini, keep conversations organised and try out a few useful chat features.
 
-## Features
+The app is called **Nex AI** in the interface.
 
-- Gemini-style responsive chat UI with light/dark themes
-- Multi-turn conversation context
-- Safe Markdown-formatted AI responses
-- Stop generation and regenerate the last response
-- Copy responses and locally saved chat history
-- Server-side API key handling (the browser never receives your Gemini key)
-- Request validation, useful API errors, and automated tests
+## What it can do
 
-## Architecture
+- Start separate conversations and switch between them.
+- Save chat history in your browser, so it is still there when you come back on the same device.
+- Delete one conversation or clear the whole history.
+- Upload or change your profile picture. It appears next to your messages.
+- Switch between light and dark themes.
+- Stream Gemini's reply as it is generated.
+- Stop a reply, regenerate it or copy it.
+- Display basic Markdown formatting in responses.
 
-The frontend calls `/api/chat`. The serverless function in `api/chat.js` calls the Gemini Developer API. The Gemini API key is read only from the server environment.
+Your profile picture, theme and chat history are stored locally in your browser. They are not linked to an account and won't automatically follow you to another device. The profile picture is only used in the interface; this app does not send it to Gemini.
 
-**Never put a Gemini API key in `js/script.js`, HTML, or any browser-delivered file.** If a key was ever committed to a public repository, revoke it in Google AI Studio and create a new one.
+## How it works
 
-## Run locally
+The browser sends chat messages to `/api/chat`. That serverless function makes the request to Google's Gemini API and streams the answer back to the page.
 
-Requirements: Node.js 20 or newer and a Gemini API key.
+The API key stays on the server. **Don't put your Gemini API key in the HTML or JavaScript files, and don't commit your `.env.local` file.** If a key has been exposed in a public repository, revoke it in Google AI Studio and make a new one.
 
-1. Clone this repository.
-2. Install the Vercel CLI: `npm install -g vercel`.
-3. Create a local environment file:
+## Run it on your machine
+
+You'll need **Node.js 20 or newer**, a Gemini API key and the Vercel CLI.
+
+1. Clone the repository and open the project folder.
+2. Install the Vercel CLI if you don't already have it:
+
+   ```bash
+   npm install -g vercel
+   ```
+
+3. Copy the example environment file:
+
    ```bash
    cp .env.example .env.local
    ```
-4. Add your key to `.env.local`:
+
+   On Windows, you can copy `.env.example` to `.env.local` using File Explorer instead.
+
+4. Open `.env.local` and add your key:
+
    ```env
    GEMINI_API_KEY=your_key_here
-   GEMINI_MODEL=gemini-3.8-flash
    ```
-5. Start the local server:
+
+   You can also set `GEMINI_MODEL` there. If you leave it out, the app uses `gemini-3.8-flash`. The fallback model defaults to `gemini-3.5-flash-lite`.
+
+5. Start the local Vercel server:
+
    ```bash
    vercel dev
    ```
-6. Open the local URL printed by Vercel.
 
-You can open `index.html` for a static UI preview, but AI requests need the serverless API. **GitHub Pages is static-only and cannot host this secure backend.**
+6. Open the local address shown in your terminal.
 
-## Deploy to Vercel
+Opening `index.html` directly is fine for looking at the layout, but chat won't work without the `/api/chat` backend. For the same reason, a static host such as GitHub Pages isn't enough to run the complete app.
 
-1. Import this GitHub repository into Vercel.
-2. Add `GEMINI_API_KEY` as an encrypted Environment Variable in Project Settings for the environments you use.
-3. Optionally set `GEMINI_MODEL` (defaults to `gemini-3.8-flash`).
-4. Deploy. Vercel automatically serves `api/chat.js` at `/api/chat`.
+## Deploy on Vercel
 
-Do not commit `.env.local` or expose the key through a `NEXT_PUBLIC_` or other client-side variable.
+1. Import this repository into your Vercel account.
+2. In the project's **Settings → Environment Variables**, add `GEMINI_API_KEY`.
+3. Add `GEMINI_MODEL` only if you want to use a different model.
+4. Deploy the project.
 
-## Tests
+Vercel will run `api/chat.js` as the `/api/chat` endpoint. Make sure the environment variables are set for the environments you plan to use.
 
-Run:
+## Run the checks
+
+The project uses Node's built-in test runner, so there's no separate test framework to install.
 
 ```bash
 npm run check
 npm test
 ```
 
-Tests use Node's built-in test runner and require no test framework dependencies.
+## A note about chat history
 
-## Chat history and privacy
+Chats are saved in your browser's local storage, not in a user account or database. Clearing your browser storage will remove them. If you use a different browser or device, your conversations won't be there. Avoid saving sensitive information in the app.
 
-Chat history is saved in this browser's localStorage and is not synced across devices. Deleting the chat removes the locally saved conversation. Avoid entering sensitive personal information.
+## Gemini model information
 
-## Model
-
-The default model is `gemini-3.8-flash`, configurable through `GEMINI_MODEL`. Check Google's model lifecycle documentation before changing it: https://ai.google.dev/gemini-api/docs/models
+The default model is `gemini-3.8-flash`. You can change it with the `GEMINI_MODEL` environment variable. Check [Google's Gemini model documentation](https://ai.google.dev/gemini-api/docs/models) for current model availability.
 
 ---
 
-Built at NexVerix.
+Made by NexVerix.
