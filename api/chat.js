@@ -1,8 +1,9 @@
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.6-flash";
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite";
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 12000;
 const MAX_TOTAL_LENGTH = 30000;
+const REQUEST_TIMEOUT_MS = 18000;
 
 function validateMessages(messages) {
   if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) {
@@ -38,6 +39,36 @@ function extractResponseText(payload) {
   return text;
 }
 
+function isTemporaryFailure(status) {
+  return [500, 502, 503, 504].includes(status);
+}
+
+function friendlyApiError(status, payload) {
+  const apiError = payload?.error || {};
+  const detail = apiError.message || "";
+  const reason = apiError.status || "";
+
+  if (status === 401 || status === 403) {
+    return "Gemini rejected the API key. Check that GEMINI_API_KEY is valid and that the Gemini API is enabled for its Google project.";
+  }
+  if (status === 404) {
+    return "The configured Gemini model was not found. Check GEMINI_MODEL and GEMINI_FALLBACK_MODEL in your deployment settings.";
+  }
+  if (status === 429) {
+    if (/quota|billing|limit: 0|free.?tier/i.test(detail + " " + reason)) {
+      return "The Gemini API quota for this Google project has been reached. Check Google AI Studio billing and API usage limits, then try again.";
+    }
+    return "Gemini is rate-limiting requests right now. Wait a moment and try again.";
+  }
+  if (isTemporaryFailure(status)) {
+    return "Gemini is temporarily overloaded or unavailable. Please wait a short time and try again.";
+  }
+  if (status === 400) {
+    return detail || "Gemini rejected the request. Check the model and request settings.";
+  }
+  return detail || "The Gemini API request failed. Please try again.";
+}
+
 async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -66,29 +97,54 @@ async function handler(req, res) {
     parts: [{ text: message.text }]
   }));
 
-  try {
-    const requestModel = async model => fetch(
+  const requestModel = async model => {
+    const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: 4096 } }),
-        signal: AbortSignal.timeout(60000)
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       }
     );
-    let upstream = await requestModel(MODEL);
-    // A 503 means the selected model is temporarily overloaded. Retry via a
-    // different supported Flash model instead of showing the user a dead end.
-    if (upstream.status === 503 && FALLBACK_MODEL && FALLBACK_MODEL !== MODEL) {
-      upstream = await requestModel(FALLBACK_MODEL);
+    const payload = await response.json().catch(() => ({}));
+    return { response, payload };
+  };
+
+  const models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))];
+  let lastFailure = null;
+
+  try {
+    for (let index = 0; index < models.length; index++) {
+      // Give the fallback one additional attempt if it is also briefly overloaded.
+      const attempts = index === 0 ? 1 : 2;
+      for (let attempt = 0; attempt < attempts; attempt++) {
+        try {
+          const { response, payload } = await requestModel(models[index]);
+          if (response.ok) {
+            return res.status(200).json({ text: extractResponseText(payload) });
+          }
+          lastFailure = { status: response.status, payload };
+          if (!isTemporaryFailure(response.status)) {
+            return res.status(response.status === 429 ? 429 : response.status >= 500 ? 502 : 400)
+              .json({ error: friendlyApiError(response.status, payload) });
+          }
+        } catch (error) {
+          if (error.name !== "TimeoutError" && error.name !== "AbortError") throw error;
+          lastFailure = { timeout: true };
+        }
+        if (attempt < attempts - 1) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
     }
-    const payload = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      const message = payload?.error?.message || "The Gemini API request failed.";
-      const status = upstream.status === 429 ? 429 : upstream.status >= 500 ? 502 : 400;
-      return res.status(status).json({ error: message });
+
+    if (lastFailure?.timeout) {
+      return res.status(504).json({ error: "Gemini took too long to respond, even after trying the backup model. Please try again shortly." });
     }
-    return res.status(200).json({ text: extractResponseText(payload) });
+    return res.status(503).json({
+      error: friendlyApiError(lastFailure?.status || 503, lastFailure?.payload)
+    });
   } catch (error) {
     const message = error.name === "TimeoutError"
       ? "Gemini took too long to respond. Please try again."
@@ -100,3 +156,5 @@ async function handler(req, res) {
 module.exports = handler;
 module.exports.validateMessages = validateMessages;
 module.exports.extractResponseText = extractResponseText;
+module.exports.friendlyApiError = friendlyApiError;
+module.exports.isTemporaryFailure = isTemporaryFailure;
