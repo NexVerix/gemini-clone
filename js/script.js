@@ -154,28 +154,51 @@ function appendLoadingMessage() {
 
 async function requestResponse() {
   let requestError = "";
+  let streamedText = "";
   setGenerating(true);
   appendLoadingMessage();
   activeController = new AbortController();
   try {
+    const history = messages.slice(-12);
+    if (history[0]?.role === "model") history.shift();
     const response = await fetch(API_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: (() => { const history = messages.slice(-20); if (history[0]?.role === "model") history.shift(); return history; })() }),
+      body: JSON.stringify({ messages: history }),
       signal: activeController.signal
     });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `Request failed (${response.status}). Check your server configuration and try again.`);
-    if (typeof data.text !== "string" || !data.text.trim()) {
-      throw new Error("Gemini returned an empty response. Please try again.");
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || `Request failed (${response.status}). Please try again.`);
     }
-    messages.push({ role: "model", text: data.text.trim() });
+    if (!response.body) throw new Error("Your browser does not support streamed responses. Please update your browser.");
+    const loading = document.querySelector("#active-loading-message");
+    const textNode = document.createElement("div");
+    textNode.className = "text";
+    const body = document.createElement("div");
+    body.className = "message-content";
+    const avatar = document.createElement("img");
+    avatar.className = "avatar";
+    avatar.src = "images/gemini.svg";
+    avatar.alt = "Gemini";
+    body.append(avatar, textNode);
+    loading?.replaceChildren(body);
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      streamedText += decoder.decode(value, { stream: true });
+      textNode.textContent = streamedText;
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+    streamedText += decoder.decode();
+    if (!streamedText.trim()) throw new Error("Gemini returned an empty response. Please try again.");
+    messages.push({ role: "model", text: streamedText.trim() });
     messages = messages.slice(-MAX_HISTORY);
     saveMessages();
   } catch (error) {
-    if (error.name !== "AbortError") {
-      requestError = error.message || "Something went wrong. Please try again.";
-    }
+    if (error.name !== "AbortError") requestError = error.message || "Something went wrong. Please try again.";
   } finally {
     document.querySelector("#active-loading-message")?.remove();
     activeController = null;
