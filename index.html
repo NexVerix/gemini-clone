@@ -3,43 +3,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#242424">
-  <meta name="description" content="A clean, responsive Gemini-powered AI chat experience.">
-  <title>Gemini Chatbot</title>
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="A personal AI chat workspace powered by Gemini.">
+  <title>Nex AI — Your thinking space</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="header">
-    <h1 class="title">Hello, there</h1>
-    <p class="subtitle">How can I help you today?</p>
-    <ul class="suggestion-list" aria-label="Suggested prompts">
-      <li class="suggestion" tabindex="0" role="button"><h4 class="text">Help me plan a game night with my 5 best friends for under $100.</h4><span class="icon material-symbols-rounded" aria-hidden="true">draw</span></li>
-      <li class="suggestion" tabindex="0" role="button"><h4 class="text">What are the best tips to improve my public speaking skills?</h4><span class="icon material-symbols-rounded" aria-hidden="true">lightbulb</span></li>
-      <li class="suggestion" tabindex="0" role="button"><h4 class="text">Can you help me find the latest news on web development?</h4><span class="icon material-symbols-rounded" aria-hidden="true">explore</span></li>
-      <li class="suggestion" tabindex="0" role="button"><h4 class="text">Write JavaScript code to sum all elements in an array.</h4><span class="icon material-symbols-rounded" aria-hidden="true">code</span></li>
-    </ul>
-  </header>
-
-  <main class="chat-list" aria-live="polite" aria-label="Chat messages"></main>
-
-  <footer class="typing-area">
-    <form class="typing-form">
-      <div class="input-wrapper">
-        <input type="text" class="typing-input" placeholder="Enter a prompt here" aria-label="Message Gemini" maxlength="4000" autocomplete="off" required>
-        <button id="send-message-button" class="icon material-symbols-rounded" type="submit" aria-label="Send message">send</button>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <a class="brand" href="#" aria-label="Nex AI home"><span class="brand-mark">✳</span><span>NEX<span class="brand-muted">AI</span></span></a>
+        <button class="icon-button sidebar-close" id="sidebar-close" aria-label="Close sidebar"><span class="material-symbols-rounded">close</span></button>
       </div>
-      <div class="action-buttons">
-        <button id="stop-generation-button" class="icon material-symbols-rounded" type="button" aria-label="Stop generating" hidden>stop</button>
-        <button id="regenerate-button" class="icon material-symbols-rounded" type="button" aria-label="Regenerate response" title="Regenerate response" disabled>refresh</button>
-        <button id="theme-toggle-button" class="icon material-symbols-rounded" type="button" aria-label="Switch to light mode">light_mode</button>
-        <button id="delete-chat-button" class="icon material-symbols-rounded" type="button" aria-label="Delete chat history">delete</button>
+      <button class="new-chat-button" id="new-chat-button"><span class="material-symbols-rounded">add</span> New chat <kbd>⌘ K</kbd></button>
+      <div class="sidebar-label"><span>YOUR WORKSPACE</span><button id="clear-history-button" title="Delete all conversations" aria-label="Delete all conversations"><span class="material-symbols-rounded">delete_sweep</span></button></div>
+      <nav class="history-list" id="history-list" aria-label="Chat history"></nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-note"><span class="material-symbols-rounded">lock</span><span>Your chats stay on this device.</span></div>
+        <div class="profile-card">
+          <button class="profile-avatar-button" id="profile-avatar-button" title="Change profile photo" aria-label="Change profile photo"><img id="profile-avatar" alt="Your profile"></button>
+          <div class="profile-copy"><strong>Your profile</strong><span>Personal workspace</span></div>
+          <button class="icon-button" id="profile-settings-button" aria-label="Profile settings"><span class="material-symbols-rounded">tune</span></button>
+        </div>
       </div>
-    </form>
-    <p class="disclaimer-text">Gemini may display inaccurate info, including about people, so double-check its responses.</p>
-  </footer>
+    </aside>
+    <main class="main-panel">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="mobile-menu" aria-label="Open sidebar"><span class="material-symbols-rounded">menu</span></button>
+        <div class="breadcrumb"><span>Nex AI</span><span class="crumb-divider">/</span><strong id="current-chat-name">New conversation</strong></div>
+        <div class="topbar-actions">
+          <span class="model-pill"><span class="status-dot"></span> Gemini powered</span>
+          <button class="icon-button" id="theme-toggle-button" aria-label="Switch theme" title="Switch theme"><span class="material-symbols-rounded">light_mode</span></button>
+        </div>
+      </header>
+      <section class="welcome" id="welcome">
+        <div class="welcome-eyebrow"><span class="sparkle">✳</span> YOUR AI WORKSPACE</div>
+        <h1>Ideas start<br><span>somewhere.</span></h1>
+        <p>Ask anything, explore an idea, or turn a blank page into a breakthrough.</p>
+        <div class="suggestion-grid" aria-label="Suggested prompts">
+          <button class="suggestion-card" data-prompt="Help me plan a productive week with realistic goals."><span class="suggestion-icon violet">calendar_today</span><strong>Plan my week</strong><small>Make space for what matters</small><span class="material-symbols-rounded arrow">arrow_outward</span></button>
+          <button class="suggestion-card" data-prompt="Explain a complex topic in simple language with examples."><span class="suggestion-icon blue">lightbulb</span><strong>Learn something</strong><small>Make the complicated click</small><span class="material-symbols-rounded arrow">arrow_outward</span></button>
+          <button class="suggestion-card" data-prompt="Give me five creative ideas for a project I can build."><span class="suggestion-icon orange">draw</span><strong>Get creative</strong><small>Find a fresh perspective</small><span class="material-symbols-rounded arrow">arrow_outward</span></button>
+          <button class="suggestion-card" data-prompt="Help me write clean, well-documented JavaScript code."><span class="suggestion-icon green">code</span><strong>Build something</strong><small>From rough idea to real code</small><span class="material-symbols-rounded arrow">arrow_outward</span></button>
+        </div>
+      </section>
+      <section class="chat-list" id="chat-list" aria-live="polite" aria-label="Chat messages"></section>
+      <footer class="composer-wrap">
+        <form class="typing-form" id="typing-form">
+          <div class="input-shell">
+            <textarea class="typing-input" id="typing-input" placeholder="Message Nex AI..." aria-label="Message Nex AI" rows="1" maxlength="4000" required></textarea>
+            <div class="composer-bottom">
+              <span class="composer-hint"><span class="material-symbols-rounded">lock</span> Your conversation is private</span>
+              <div class="composer-controls">
+                <button class="icon-button stop-button" id="stop-generation-button" type="button" aria-label="Stop generating" hidden><span class="material-symbols-rounded">stop</span></button>
+                <button class="send-button" id="send-message-button" type="submit" aria-label="Send message"><span class="material-symbols-rounded">arrow_upward</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="composer-tools"><span>AI can make mistakes. Verify important information.</span><div><button type="button" class="tool-button" id="regenerate-button" disabled><span class="material-symbols-rounded">refresh</span> Regenerate</button><button type="button" class="tool-button" id="delete-chat-button"><span class="material-symbols-rounded">delete_outline</span> Clear chat</button></div></div>
+        </form>
+      </footer>
+    </main>
+  </div>
+  <input type="file" id="avatar-upload" accept="image/png,image/jpeg,image/webp" hidden>
+  <div class="modal-backdrop" id="profile-modal" hidden>
+    <section class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+      <button class="icon-button modal-close" id="profile-modal-close" aria-label="Close"><span class="material-symbols-rounded">close</span></button>
+      <div class="modal-avatar-wrap"><img id="modal-avatar" alt="Profile preview"></div>
+      <h2 id="profile-modal-title">Make it yours</h2>
+      <p>Choose a profile photo. It will appear beside your messages in every chat on this device.</p>
+      <button class="primary-button" id="choose-avatar-button"><span class="material-symbols-rounded">upload</span> Upload photo</button>
+      <button class="text-button" id="remove-avatar-button">Remove photo</button>
+      <small>JPG, PNG or WebP · Max 5 MB</small>
+    </section>
+  </div>
   <script src="js/script.js" defer></script>
 </body>
 </html>
