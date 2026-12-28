@@ -40,3 +40,19 @@ test("handles missing and safety-blocked response content", () => {
     candidates: [{ finishReason: "SAFETY", content: { parts: [] } }]
   }), /safety settings/);
 });
+
+
+const { friendlyApiError, isTemporaryFailure } = require("../api/chat");
+
+test("recognizes temporary upstream capacity failures", () => {
+  for (const status of [500, 502, 503, 504]) assert.equal(isTemporaryFailure(status), true);
+  assert.equal(isTemporaryFailure(400), false);
+  assert.equal(isTemporaryFailure(429), false);
+});
+
+test("returns actionable API key, quota, and model errors", () => {
+  assert.match(friendlyApiError(403, {}), /API key/);
+  assert.match(friendlyApiError(404, {}), /model was not found/);
+  assert.match(friendlyApiError(429, { error: { message: "Quota exceeded", status: "RESOURCE_EXHAUSTED" } }), /quota.*reached/i);
+  assert.match(friendlyApiError(503, {}), /overloaded or unavailable/);
+});
