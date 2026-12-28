@@ -153,6 +153,7 @@ function appendLoadingMessage() {
 }
 
 async function requestResponse() {
+  let requestError = "";
   setGenerating(true);
   appendLoadingMessage();
   activeController = new AbortController();
@@ -160,7 +161,7 @@ async function requestResponse() {
     const response = await fetch(API_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: messages.slice(-20) }),
+      body: JSON.stringify({ messages: (() => { const history = messages.slice(-20); if (history[0]?.role === "model") history.shift(); return history; })() }),
       signal: activeController.signal
     });
     const data = await response.json().catch(() => ({}));
@@ -173,16 +174,19 @@ async function requestResponse() {
     saveMessages();
   } catch (error) {
     if (error.name !== "AbortError") {
-      const notice = document.createElement("p");
-      notice.className = "request-error";
-      notice.textContent = error.message || "Something went wrong. Please try again.";
-      chatContainer.append(notice);
+      requestError = error.message || "Something went wrong. Please try again.";
     }
   } finally {
     document.querySelector("#active-loading-message")?.remove();
     activeController = null;
     setGenerating(false);
     renderChat();
+    if (requestError) {
+      const notice = document.createElement("p");
+      notice.className = "request-error";
+      notice.textContent = requestError;
+      chatContainer.append(notice);
+    }
     typingInput.focus();
   }
 }
@@ -204,9 +208,13 @@ typingForm.addEventListener("submit", event => {
 });
 
 suggestions.forEach(suggestion => {
-  suggestion.addEventListener("click", () => {
-    const prompt = suggestion.querySelector(".text")?.textContent || "";
-    sendMessage(prompt);
+  const submitSuggestion = () => sendMessage(suggestion.querySelector(".text")?.textContent || "");
+  suggestion.addEventListener("click", submitSuggestion);
+  suggestion.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      submitSuggestion();
+    }
   });
 });
 
